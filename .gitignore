@@ -1,0 +1,11 @@
+# Build outputs
+*.exe
+*.pdb
+
+# Local testing scripts and scratch files
+test_*.ps1
+_splice/
+
+# Installer transcripts
+*install-log.txt
+*uninstall-log.txt
