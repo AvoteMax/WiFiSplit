@@ -7,8 +7,9 @@ try {
     $dst = "C:\ProgramData\WiFiSplit"
 
     Write-Output "=== 1. Stop any running instance ==="
-    & taskkill.exe /F /IM WiFiSplit.exe 2>&1 | Out-Null
+    Get-Process -Name WiFiSplit -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
     for ($i = 0; $i -lt 6 -and (Get-Process -Name WiFiSplit -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 500 }
+    Start-Sleep -Milliseconds 500   # let the exe image lock release
     if (Get-Process -Name WiFiSplit -ErrorAction SilentlyContinue) { throw "WiFiSplit is still running and cannot be stopped - close it from its tray menu and re-run the installer." }
 
     Write-Output "=== 2. Copy files to $dst ==="
