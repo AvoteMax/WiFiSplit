@@ -9,3 +9,6 @@ _splice/
 # Installer transcripts
 *install-log.txt
 *uninstall-log.txt
+
+# Release zips (kept locally, published via GitHub Releases)
+*.zip
