@@ -7,13 +7,22 @@ try {
     $dst = "C:\ProgramData\WiFiSplit"
 
     Write-Output "=== 1. Stop any running instance ==="
-    Get-Process -Name "WiFiSplit" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    & taskkill.exe /F /IM WiFiSplit.exe 2>&1 | Out-Null
+    for ($i = 0; $i -lt 6 -and (Get-Process -Name WiFiSplit -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 500 }
+    if (Get-Process -Name WiFiSplit -ErrorAction SilentlyContinue) { throw "WiFiSplit is still running and cannot be stopped - close it from its tray menu and re-run the installer." }
 
     Write-Output "=== 2. Copy files to $dst ==="
     New-Item -ItemType Directory -Force -Path $dst | Out-Null
-    Copy-Item "$src\WiFiSplit.exe"      $dst -Force
-    Copy-Item "$src\WiFiSplitTest.exe"  $dst -Force
-    Copy-Item "$src\register-task.ps1"  $dst -Force
+    foreach ($f in @("WiFiSplit.exe", "WiFiSplitTest.exe", "register-task.ps1")) {
+        for ($try = 1; ; $try++) {
+            try { Copy-Item "$src\$f" $dst -Force; break }
+            catch {
+                if ($try -ge 4) { throw }
+                Write-Output "  $f locked, retrying ($try/3)..."
+                Start-Sleep -Seconds 1
+            }
+        }
+    }
     Get-ChildItem $dst | Format-Table -AutoSize Name,Length
 
     Write-Output "=== 3. Make sure WiFi is not the preferred connection ==="
