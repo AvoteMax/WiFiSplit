@@ -675,10 +675,18 @@ namespace WiFiSplit
                 else if (r.Prefix.IsDefaultV6) { if (r.InterfaceIndex == idx) g6 = r.NextHop.ToIP(); else otherDefault6.Add(r.InterfaceIndex); }
             }
 
+            // A route alone is not proof of life: Windows can leave a stale default route on a
+            // disconnected adapter, so also require the adapter to report OperStatus "up".
+            List<Native.AdapterInfo> adapters = Native.GetAdapters();
+            bool operUp = true;   // if the adapter list fails, keep the old behaviour
+            if (adapters != null)
+                foreach (Native.AdapterInfo a in adapters)
+                    if (a.Index == idx) { operUp = a.OperStatus == 1; break; }
+
             lock (sync)
             {
                 ethernetMissing = otherDefault4.Count == 0;
-                bool up = idx != 0 && g4 != null;
+                bool up = idx != 0 && g4 != null && operUp;
                 bool gatewayChanged = up && wifiUp && !SameAddress(g4, gw4);
                 wifiIndex = idx;
                 if (up != wifiUp || gatewayChanged)
@@ -720,14 +728,13 @@ namespace WiFiSplit
                     if (rememberDirty && now - lastRememberSave > RememberSaveEvery) { SaveRemembered(false); lastRememberSave = now; }
                 }
                 if (recent.Count > 0) PruneRecentLocked(now);
-                if (now - lastMetricCheck > MetricCheckEvery) { lastMetricCheck = now; wifiPreferred = wifiUp && CheckWifiPreferred(g6 != null); }
+                if (now - lastMetricCheck > MetricCheckEvery) { lastMetricCheck = now; wifiPreferred = wifiUp && CheckWifiPreferred(adapters, g6 != null); }
             }
         }
 
         // True when Windows would send general traffic through WiFi rather than the other connection.
-        bool CheckWifiPreferred(bool wifiHasV6)
+        bool CheckWifiPreferred(List<Native.AdapterInfo> adapters, bool wifiHasV6)
         {
-            List<Native.AdapterInfo> adapters = Native.GetAdapters();
             if (adapters == null) return false;
             int wifiMetric4 = -1, wifiMetric6 = -1, other4 = int.MaxValue, other6 = int.MaxValue;
             foreach (Native.AdapterInfo a in adapters)
@@ -1360,7 +1367,7 @@ namespace WiFiSplit
     // -------------------------------------------------------------------- tray
     sealed class TrayApp : ApplicationContext
     {
-        public const string Version = "1.0.0";
+        public const string Version = "1.0.1";
         public readonly Settings Settings;
         public readonly Engine Engine;
         public bool Exiting;
